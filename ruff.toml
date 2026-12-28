@@ -1,0 +1,7 @@
+line-length = 100
+indent-width = 2
+# Byte-for-byte copy from ArduPilot, do not format
+extend-exclude = ["third_party"]
+
+[format]
+indent-style = "space"

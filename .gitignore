@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+
+# Tool caches
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Data
+input/*
+!input/.gitkeep
+output/*
+!output/.gitkeep
+
+# OS and editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

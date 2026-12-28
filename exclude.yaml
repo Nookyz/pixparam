@@ -1,0 +1,82 @@
+# Parameters that belong to a specific board and are not transferred by diff.
+#
+# patterns are Python regular expressions. The WHOLE name must match, so the
+# rule for INS_GYR_ID does not affect INS_GYRO_FILTER.
+# The first matching rule applies.
+rules:
+  - reason: compass calibration
+    patterns:
+      - 'COMPASS_(OFS|DIA|ODI|MOT)[23]?_[XYZ]'
+      - 'COMPASS_SCALE[23]?'
+      - 'COMPASS_MOTCT'
+      - 'COMPASS_PMOT\d_[XYZ]'
+      - 'COMPASS_PMOT_(EN|EXP)'
+      - 'COMPASS_DEC'
+
+  - reason: compass ID
+    patterns:
+      - 'COMPASS_DEV_ID\d?'
+      - 'COMPASS_PRIO\d_ID'
+
+  - reason: accelerometer and gyroscope calibration
+    patterns:
+      - 'INS_(ACC|GYR)[23]?(OFFS|SCAL)_[XYZ]'
+      - 'INS\d_(ACC|GYR)(OFFS|SCAL)_[XYZ]'
+      - 'INS_(ACC|GYR)\d_CALTEMP'
+      - 'INS\d_(ACC|GYR)_CALTEMP'
+      # INS_TCAL_OPTIONS is an ordinary setting and is not included here.
+      - 'INS_TCAL\d_(ENABLE|TMIN|TMAX)'
+      - 'INS_TCAL\d_(ACC|GYR)\d_[XYZ]'
+      - 'INS\d_TCAL_(ENABLE|TMIN|TMAX)'
+      - 'INS\d_TCAL_(ACC|GYR)\d_[XYZ]'
+
+  - reason: accelerometer and gyroscope ID
+    patterns:
+      - 'INS_(ACC|GYR)[23]?_ID'
+      - 'INS\d_(ACC|GYR)_ID'
+
+  - reason: barometer calibration and ID
+    patterns:
+      - 'BARO\d_GND_PRESS'
+      - 'BARO_(GND_TEMP|ALT_OFFSET)'
+      - 'BARO\d_DEVID'
+      # Names used in firmware before 4.1.
+      - 'GND_(ABS_PRESS\d?|TEMP|ALT_OFFSET)'
+      # Barometer temperature correction learned by the board itself.
+      - 'TCAL_(BARO_EXP|TEMP_MIN|TEMP_MAX)'
+
+  - reason: airspeed sensor calibration
+    patterns:
+      - 'ARSPD\d?_(OFFSET|RATIO)'
+
+  - reason: horizon leveling
+    patterns:
+      - 'AHRS_TRIM_[XYZ]'
+
+  - reason: board statistics
+    patterns:
+      - 'STAT_.*'
+
+  - reason: RC transmitter calibration
+    patterns:
+      - 'RC\d+_(MIN|MAX|TRIM)'
+
+  - reason: serial number
+    patterns:
+      - 'BRD_SERIAL_NUM'
+      - 'BATT[0-9A-G]?_SERIAL_NUM'
+
+  - reason: device ID, detected by the board
+    patterns:
+      - '(ARSPD|MNT|MAV|TEMP)\d*_DEV_?ID'
+      - 'GPS\d_CAN_NODEID'
+      - 'GPS_CAN_NODEID\d'
+
+  - reason: counter of loaded mission, fence and rally points
+    patterns:
+      - '(MIS|FENCE|RALLY)_TOTAL'
+
+  - reason: internal firmware parameter
+    patterns:
+      - 'FORMAT_VERSION'
+      - 'SYSID_SW_MREV'
