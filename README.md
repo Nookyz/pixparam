@@ -40,6 +40,17 @@ python -m pixparam inspect input/firmware.apj
 Команда покажет `board_id`, версию, размер, подпись и вшитые параметры. Если
 области для вшитых параметров нет, путь `build` закрыт, но `apply` работает.
 
+Сохранить вшитые параметры в файл:
+
+```bash
+python -m pixparam extract input/firmware.apj -o output/embedded.param
+```
+
+Команда ищет их в двух местах: в файле `defaults.parm` из ROMFS и в области
+PARMDEF. Если есть оба набора, при совпадении имён побеждает PARMDEF, как в самой
+прошивке. Выбрать один источник: `--source romfs` или `--source parmdef`. Это
+только вшитые значения, а не полный список параметров платы: его даёт `dump`.
+
 ### 2. Сохраните настройки платы
 
 ```bash
@@ -121,7 +132,7 @@ python -m pixparam verify output/diff.param output/after.param
 | Код | Значение |
 |---|---|
 | 0 | успешно, расхождений нет |
-| 1 | `verify`: есть расхождения; `apply`: отменено или применено не всё |
+| 1 | `verify`: есть расхождения; `apply`: отменено или применено не всё; `extract`: вшитых параметров нет |
 | 2 | ошибка: нет связи, неверный файл, подписанная прошивка, неверные аргументы |
 | 130 | прервано через Ctrl+C |
 
@@ -146,6 +157,8 @@ python -m pixparam verify output/diff.param output/after.param
 - Область параметров читает и меняет только `apj_tool.py` из ArduPilot. Копия
   лежит в `third_party/ardupilot/` (GPLv3). `inspect` печатает ссылку на файл
   из коммита вашей прошивки; скачайте его и передайте через `--apj-tool ПУТЬ`.
+- **ROMFS.** Параметры могут быть вшиты и файлом `defaults.parm` при сборке
+  прошивки. `inspect` и `extract` его читают, `build` не меняет.
 - **Область есть не во всех прошивках.** В официальных Copter для Pixhawk1 она
   есть в 4.0.7, 4.3.8 и 4.4.4, но отсутствует в 4.5.0, 4.5.7 и 4.7.3. Для новых
   версий соберите прошивку на <https://custom.ardupilot.org> с опцией
@@ -173,6 +186,8 @@ MAVLink передаёт и целые как float32, поэтому у чис�
 - тесты pytest на синтетической прошивке и имитаторе платы, который говорит
   настоящим MAVLink, в том числе через UDP;
 - `inspect` и `build` на официальных Copter 4.0.7, 4.3.8 и 4.4.4 для Pixhawk1;
+- чтение ROMFS на официальных Copter 4.0.7, 4.5.7 и 4.6.3 для Pixhawk1 и 4.6.3 для
+  CubeOrange, `extract` на сборке 4.6.3 с вшитым `defaults.parm`;
 - правила исключений на 6699 именах из официальных списков Copter, Plane и Rover.
 
 **Не проверено на реальной плате:**
@@ -189,7 +204,7 @@ MAVLink передаёт и целые как float32, поэтому у чис�
 ## Структура
 
 ```
-pixparam/            код: cli, params, exclude, diffing, apj, builder, mav, applier
+pixparam/            код: cli, params, exclude, diffing, apj, romfs, builder, mav, applier
 third_party/         apj_tool.py из ArduPilot
 exclude.yaml         правила исключений
 tests/               тесты и имитатор платы

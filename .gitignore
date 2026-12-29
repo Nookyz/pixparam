@@ -19,6 +19,12 @@ input/*
 output/*
 !output/.gitkeep
 
+# Firmware and parameter files, in any folder
+*.apj
+*.param
+*.params
+*.parm
+
 # OS and editors
 .DS_Store
 Thumbs.db

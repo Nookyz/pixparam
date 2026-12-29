@@ -7,7 +7,7 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-from . import apj
+from . import apj, romfs
 from .applier import apply_params, check_values, risk
 from .builder import build
 from .diffing import compare_expected, compute_diff
@@ -59,6 +59,7 @@ def cmd_inspect(args: argparse.Namespace) -> int:
   embedded = apj.read_embedded(apj.load_apj_tool(args.apj_tool), fw.path)
   if embedded is None:
     _say(NO_AREA)
+    _inspect_romfs(fw)
     return 0
   params = apj.parse_embedded(embedded.text)
   _say(
@@ -71,6 +72,57 @@ def cmd_inspect(args: argparse.Namespace) -> int:
     _say("Lines the firmware will not parse:")
     for line in params.ignored:
       _say(f"  {line!r}")
+  _inspect_romfs(fw)
+  return 0
+
+
+def _inspect_romfs(fw: apj.Firmware) -> None:
+  text = romfs.read_defaults(fw)
+  if text is None:
+    _say(f"\nDefaults file in ROMFS ({romfs.DEFAULTS_NAME}): not found")
+    return
+  params = apj.parse_embedded(text)
+  _say(f"\nDefaults file in ROMFS ({romfs.DEFAULTS_NAME}): {len(params.values)} parameters")
+  _say("  To save them to a file, use the extract command.")
+
+
+def cmd_extract(args: argparse.Namespace) -> int:
+  if Path(args.output).exists() and not args.force:
+    raise ToolError(f"{args.output} already exists; choose another name or use --force")
+  fw = apj.load_firmware(args.apj)
+  # In the order the firmware loads them: later values override earlier ones.
+  found: dict[str, apj.EmbeddedParams] = {}
+  if args.source in ("all", "romfs"):
+    text = romfs.read_defaults(fw)
+    if text is not None:
+      found[f"ROMFS ({romfs.DEFAULTS_NAME})"] = apj.parse_embedded(text)
+  if args.source in ("all", "parmdef"):
+    embedded = apj.read_embedded(apj.load_apj_tool(args.apj_tool), fw.path)
+    if embedded is not None:
+      found["PARMDEF area"] = apj.parse_embedded(embedded.text)
+
+  values: dict[str, float] = {}
+  read_only: set[str] = set()
+  for source, params in found.items():
+    _say(f"{source}: {len(params.values)} parameters")
+    for line in params.ignored:
+      _say(f"  line skipped, the firmware will not parse it: {line!r}")
+    for name in sorted(values.keys() & params.values.keys()):
+      if values[name] != params.values[name]:
+        _say(f"  {name}: {_val(values[name])} -> {_val(params.values[name])}  [overrides ROMFS]")
+    values.update(params.values)
+    read_only = (read_only - params.values.keys()) | params.read_only
+  if not values:
+    _say("No embedded parameters found, no file created.")
+    return 1
+
+  comments = [f"Embedded defaults from {fw.path.name}, source: {', '.join(found)}"]
+  if read_only:
+    comments.append(f"@READONLY in the firmware: {', '.join(sorted(read_only))}")
+    _say(f"Marked @READONLY: {', '.join(sorted(read_only))}")
+  write_file(args.output, values, comments, force=args.force)
+  _say(f"Parameters written: {len(values)}, file {args.output}")
+  _say("These are only the defaults built into the file, not all parameters of a board.")
   return 0
 
 
@@ -343,6 +395,19 @@ def build_parser() -> argparse.ArgumentParser:
   p.add_argument("apj")
   _add_apj_tool(p)
   p.set_defaults(func=cmd_inspect)
+
+  p = sub.add_parser("extract", help="save parameters embedded in the firmware to a file")
+  p.add_argument("apj")
+  p.add_argument("-o", "--output", required=True)
+  p.add_argument(
+    "--source",
+    choices=("all", "romfs", "parmdef"),
+    default="all",
+    help="where to look (default: all, PARMDEF overrides ROMFS as in the firmware)",
+  )
+  p.add_argument("--force", action="store_true", help="overwrite an existing file")
+  _add_apj_tool(p)
+  p.set_defaults(func=cmd_extract)
 
   p = sub.add_parser("diff", help="find the difference between two parameter files")
   p.add_argument("base", help="parameters right after flashing and reset")
