@@ -1,0 +1,22 @@
+module PixparamApp
+singleton Theme 1.0 Theme.qml
+Main 1.0 Main.qml
+ActivatePage 1.0 ActivatePage.qml
+AppButton 1.0 AppButton.qml
+AppCheckBox 1.0 AppCheckBox.qml
+AppRadioButton 1.0 AppRadioButton.qml
+Banner 1.0 Banner.qml
+BoardPage 1.0 BoardPage.qml
+CheckPage 1.0 CheckPage.qml
+ComparePage 1.0 ComparePage.qml
+EmbedPage 1.0 EmbedPage.qml
+FileField 1.0 FileField.qml
+FirmwarePage 1.0 FirmwarePage.qml
+NavButton 1.0 NavButton.qml
+PageFrame 1.0 PageFrame.qml
+ParameterTable 1.0 ParameterTable.qml
+PortField 1.0 PortField.qml
+SaveDialog 1.0 SaveDialog.qml
+StartPage 1.0 StartPage.qml
+TaskCard 1.0 TaskCard.qml
+WritePage 1.0 WritePage.qml
