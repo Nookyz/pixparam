@@ -1,30 +1,31 @@
-# pixparam в Windows: от установки до переноса настроек
+# pixparam on Windows: from installation to copying settings
 
-Как скопировать настройки с Pixhawk **A** (образец) на Pixhawk **B** и проверить,
-что инструмент работает на вашем оборудовании.
+How to copy settings from Pixhawk **A** (the reference) to Pixhawk **B** with terminal
+commands, and how to check that the tool works with your hardware. The desktop
+application does the same in a window, see the [README](../README.md#desktop-application).
 
-> **Перед началом.** Снимите винты с обоих аппаратов. На реальной плате и в
-> Windows инструмент ещё не проверялся, поэтому сначала пройдите раздел 3.
+> **Before you start.** Remove the propellers from both vehicles. The tool has not been
+> tested on a real board or on Windows yet, so go through section 3 first.
 
-## 1. Установка
+## 1. Installation
 
-### Что понадобится
+### What you need
 
-- Компьютер с Windows и интернетом (для установки библиотек).
-- Python 3.10 или новее с <https://www.python.org/downloads/>. При установке
-  отметьте **Add python.exe to PATH**.
-- USB-кабель, который передаёт данные, а не только заряжает.
-- Mission Planner: нужен для калибровки и ставит драйверы Pixhawk.
+- A Windows computer with internet access (to install the libraries).
+- Python 3.10 or newer from <https://www.python.org/downloads/>. Select
+  **Add python.exe to PATH** during installation.
+- A USB cable that carries data, not only power.
+- Mission Planner: needed for calibration, and it installs the Pixhawk drivers.
 
-### Перенос проекта
+### Copying the project
 
-Скопируйте папку `pixparam`, например в `C:\pixparam`. **Папку `.venv` не копируйте**:
-она работает только на том компьютере, где создана.
+Copy the `pixparam` folder, for example to `C:\pixparam`. **Do not copy the `.venv`
+folder**: it works only on the computer where it was created.
 
-### Подготовка
+### Preparation
 
-Откройте **командную строку** (Пуск → `cmd`), не PowerShell: там включение
-окружения может быть запрещено политикой. Выполните:
+Open the **Command Prompt** (Start → `cmd`), not PowerShell: a policy there may forbid
+activating the environment. Run:
 
 ```bat
 cd /d C:\pixparam
@@ -33,40 +34,41 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-В начале строки появится `(.venv)`.
+`(.venv)` appears at the beginning of the line.
 
-В каждом новом окне нужны только две команды:
+In every new window you need only two commands:
 
 ```bat
 cd /d C:\pixparam
 .venv\Scripts\activate
 ```
 
-## 2. Порт
+## 2. Port
 
-1. Подключите Pixhawk по USB и подождите около 10 секунд.
-2. Откройте **Диспетчер устройств → Порты (COM и LPT)** и найдите номер, например
-   `COM5`. Если портов несколько, отключите кабель и посмотрите, какой исчез.
-3. Полностью закройте Mission Planner и QGroundControl: порт может занимать
-   только одна программа.
+1. Connect the Pixhawk by USB and wait about 10 seconds.
+2. Open **Device Manager → Ports (COM & LPT)** and find the number, for example `COM5`.
+   If there are several ports, unplug the cable and see which one disappears.
+3. Close Mission Planner and QGroundControl completely: only one program can use the port
+   at a time.
 
-Ниже везде указан `COM5`. Подставляйте свой номер. У A и B номера могут отличаться.
+`COM5` is used everywhere below. Replace it with your number. A and B may have different
+numbers.
 
-## 3. Первая проверка
+## 3. First check
 
-Идите по порядку. Если шаг не удался, не переходите к следующему.
+Follow the order. If a step fails, do not go on to the next one.
 
-### 3.1. Тесты без платы
+### 3.1. Tests without a board
 
 ```bat
 python -m pytest
 ```
 
-Ожидается `passed` и ни одного `failed`.
+Expect `passed` and no `failed`.
 
-### 3.2. Чтение (плата не меняется)
+### 3.2. Reading (the board does not change)
 
-Подключите **B** и снимите параметры два раза:
+Connect **B** and read its parameters twice:
 
 ```bat
 python -m pixparam dump --port COM5 -o output\test1.param
@@ -74,175 +76,174 @@ python -m pixparam dump --port COM5 -o output\test2.param
 python -m pixparam diff output\test1.param output\test2.param -o output\test_diff.param
 ```
 
-Ожидается «All parameters received» и «No differences to transfer». Отдельные
-исключённые параметры, например давление барометра, могут отличаться.
+Expect "All parameters received" and "No differences to transfer". Some excluded
+parameters, such as the barometer pressure, may differ.
 
-### 3.3. Запись одного параметра
+### 3.3. Writing one parameter
 
-`RTL_LOIT_TIME` в Copter задаёт, сколько миллисекунд аппарат ждёт над домом перед
-посадкой. На столе он ни на что не влияет. Найдите его значение:
+In Copter, `RTL_LOIT_TIME` sets how many milliseconds the vehicle waits above home before
+landing. It has no effect on the bench. Find its value:
 
 ```bat
 findstr RTL_LOIT_TIME output\test1.param
 ```
 
-Создайте файл с другим значением, например 6000 (если там уже 6000, возьмите 7000):
+Create a file with a different value, for example 6000 (if it is already 6000, use 7000):
 
 ```bat
 (echo RTL_LOIT_TIME,6000)> output\one.param
 python -m pixparam apply output\one.param --port COM5
 ```
 
-Проверьте, что в списке ровно один параметр, и введите `yes`. Ожидается
-«All values were read back from the board and match».
+Check that the list has exactly one parameter and type `yes`. Expect "All values were read
+back from the board and match".
 
-### 3.4. Сохранилось ли после перезагрузки
+### 3.4. Is it saved after a reboot
 
-Отключите и подключите питание, подождите загрузки:
+Turn the power off and on and wait for the board to boot:
 
 ```bat
 python -m pixparam dump --port COM5 -o output\test3.param
 python -m pixparam verify output\one.param output\test3.param
 ```
 
-Ожидается «mismatches: 0».
+Expect "mismatches: 0".
 
-### 3.5. Откат
+### 3.5. Undo
 
-`apply` напечатал строку «Undo file». Подставьте это имя:
+`apply` printed a line that starts with "Undo file". Use that name:
 
 ```bat
-python -m pixparam apply output\backups\undo-ДАТА-ВРЕМЯ.param --port COM5
+python -m pixparam apply output\backups\undo-DATE-TIME.param --port COM5
 ```
 
-Прежнее значение должно вернуться. Теперь можно переносить настройки.
+The previous value should be back. Now you can copy settings.
 
-## 4. Перенос настроек с A на B
+## 4. Copying settings from A to B
 
-**Условие:** одинаковая модель платы, одинаковый тип аппарата и **одна версия
-ArduPilot**. Между 3.6.10 и 4.6.3 так переносить нельзя: параметры
-переименованы, а их смысл мог измениться. Версию показывает Mission Planner в
-заголовке окна после подключения.
+**Requirement:** the same board model, the same vehicle type and **the same ArduPilot
+version**. You cannot copy settings between 3.6.10 and 4.6.3 this way: parameters were
+renamed and their meaning may have changed. Mission Planner shows the version in the
+window title after connecting.
 
-### 4.1. Прочитайте обе платы
+### 4.1. Read both boards
 
-Подключите **A**:
+Connect **A**:
 
 ```bat
 python -m pixparam dump --port COM5 -o output\A.param
 ```
 
-Отключите A, подключите **B**:
+Disconnect A and connect **B**:
 
 ```bat
 python -m pixparam dump --port COM5 -o output\B.param
 ```
 
-Можно взять и файлы, сохранённые в Mission Planner (**Full Parameter List → Save
-to file**).
+You can also use files saved in Mission Planner (**Full Parameter List → Save to file**).
 
-### 4.2. Найдите разницу
+### 4.2. Find the difference
 
-Порядок важен: сначала **B** (куда), потом **A** (откуда).
+The order matters: first **B** (to), then **A** (from).
 
 ```bat
 python -m pixparam diff output\B.param output\A.param -o output\A_to_B.param
 ```
 
-| Раздел вывода | Что это | Попадёт на B? |
+| Output section | What it is | Goes to B? |
 |---|---|---|
-| Changed (изменены) | значение на B → значение на A | да |
-| Only in configured (только в настройке) | на B параметра пока нет | да |
-| Only in base (только в базе) | есть только на B | нет |
-| Excluded by rules (исключены правилами) | калибровки, ID датчиков, статистика | нет |
+| Changed | value on B → value on A | yes |
+| Only in configured | B does not have the parameter yet | yes |
+| Only in base | only B has it | no |
+| Excluded by rules | calibrations, sensor IDs, statistics | no |
 
-Откройте `output\A_to_B.param` в Блокноте и проверьте:
+Open `output\A_to_B.param` in Notepad and check:
 
-- `SYSID_THISMAV` (в новых версиях `MAV_SYSID`): номер аппарата. Удалите строку,
-  если A и B будут работать в одной сети.
-- `SERVO…_FUNCTION`, `MOT_PWM_TYPE`, `BATT_…`: должны соответствовать моторам,
-  регуляторам и датчику питания на B.
+- `SYSID_THISMAV` (`MAV_SYSID` in newer versions): the vehicle ID. Delete the line if A
+  and B will work in the same network.
+- `SERVO…_FUNCTION`, `MOT_PWM_TYPE`, `BATT_…`: must match the motors, ESCs and power
+  sensor on B.
 
-### 4.3. Запишите на B
+### 4.3. Write to B
 
-Убедитесь, что подключён именно **B**: инструмент пишет в ту плату, которая сейчас
-на этом порту.
+Make sure that **B** is the one connected: the tool writes to whichever board is on this
+port.
 
 ```bat
 python -m pixparam apply output\A_to_B.param --port COM5
 ```
 
-1. Все параметры B сохраняются в `output\backups\backup-….param`.
-2. Показывается список изменений. Прочитайте его и введите `yes`.
-3. Значения записываются, и каждое читается обратно.
-4. Если каких-то параметров на B ещё нет, инструмент попросит перезагрузку.
-   Отключите USB **и батарею**, подключите снова, подождите около 10 секунд и
-   нажмите Enter. Чтобы прекратить, введите `stop`.
+1. All parameters of B are saved in `output\backups\backup-….param`.
+2. The list of changes is shown. Read it and type `yes`.
+3. The values are written, and each one is read back.
+4. If B does not have some of the parameters yet, the tool asks for a reboot. Disconnect
+   USB **and the battery**, reconnect them, wait about 10 seconds and press Enter. To
+   stop, type `stop`.
 
-Параметры могут появляться в несколько этапов, поэтому просьба может повториться.
+Parameters may appear in several stages, so the request may repeat.
 
-### 4.4. Проверьте
+### 4.4. Check
 
-Перезагрузите B ещё раз:
+Reboot B once more:
 
 ```bat
 python -m pixparam dump --port COM5 -o output\B_after.param
 python -m pixparam verify output\A_to_B.param output\B_after.param
 ```
 
-### 4.5. Перед полётом
+### 4.5. Before flying
 
-Калибровки не переносятся. В Mission Planner на B откалибруйте акселерометр,
-компас и пульт, затем проверьте направление вращения моторов **без винтов**,
-режимы полёта и failsafe.
+Calibrations are not copied. Calibrate the accelerometer, compass and RC transmitter on B
+in Mission Planner, then check the motor direction **without propellers**, the flight
+modes and the failsafe.
 
-## 5. Команды
+## 5. Commands
 
-| Команда | Что делает | Меняет плату? |
+| Command | What it does | Changes the board? |
 |---|---|---|
-| `inspect ФАЙЛ.apj` | сведения о прошивке и вшитые параметры | нет |
-| `extract ФАЙЛ.apj -o ФАЙЛ` | сохраняет вшитые в прошивку параметры в файл | нет |
-| `dump --port COM5 -o ФАЙЛ` | читает все параметры с платы | нет |
-| `diff КУДА ОТКУДА -o ФАЙЛ` | сравнивает два файла параметров | нет |
-| `apply ФАЙЛ --port COM5` | записывает параметры после подтверждения | **да** |
-| `verify ОЖИДАЕМОЕ ФАКТ` | проверяет, что значения совпали | нет |
-| `build ФАЙЛ.apj DIFF -o output\custom.apj` | вшивает параметры в копию прошивки | нет |
+| `inspect FILE.apj` | firmware details and embedded parameters | no |
+| `extract FILE.apj -o FILE` | saves the parameters embedded in the firmware to a file | no |
+| `dump --port COM5 -o FILE` | reads all parameters from the board | no |
+| `diff TO FROM -o FILE` | compares two parameter files | no |
+| `apply FILE --port COM5` | writes parameters after confirmation | **yes** |
+| `verify EXPECTED ACTUAL` | checks that the values match | no |
+| `build FILE.apj DIFF -o output\custom.apj` | embeds parameters in a copy of the firmware | no |
 
-Перед каждой пишите `python -m pixparam`. Все ключи: `python -m pixparam КОМАНДА --help`.
+Put `python -m pixparam` before each one. All options: `python -m pixparam COMMAND --help`.
 
-- Готовый файл не перезаписывается. Возьмите другое имя или добавьте `--force`.
-- `diff` принимает только файлы параметров. Из `.apj` параметры
-  сначала достаньте командой `extract`.
-- `build` работает только с прошивкой, где есть область для параметров. Из двух
-  ваших файлов она есть в 3.6.10 (`arducopter.apj`), а в сборке 4.6.3 её нет.
-  Подробнее в [README](../README.md).
+- Existing files are not overwritten. Use another name or add `--force`.
+- `diff` accepts only parameter files. Get the parameters out of an `.apj` with `extract`
+  first.
+- `build` works only with firmware that has an area for parameters. Of your two files,
+  3.6.10 (`arducopter.apj`) has it and the 4.6.3 build does not. More in the
+  [README](../README.md).
 
-## 6. Если не работает
+## 6. Troubleshooting
 
-| Сообщение или симптом | Что делать |
+| Message or symptom | What to do |
 |---|---|
-| `"python" не является внутренней или внешней командой` | Переустановите Python с галочкой **Add python.exe to PATH** и откройте новое окно |
-| `No module named pixparam` | Вы не в папке проекта: `cd /d C:\pixparam` |
-| `No module named yaml` или «Missing dependency» | Не включено окружение: `.venv\Scripts\activate`, затем `pip install -r requirements.txt` |
-| В PowerShell «выполнение сценариев отключено» | Используйте командную строку `cmd` |
-| «Could not open COM5», `Access is denied`, «Отказано в доступе» | Закройте Mission Planner и QGroundControl, переподключите кабель |
-| «Could not open COM5», `FileNotFoundError` | Номер порта другой, посмотрите в Диспетчере устройств |
-| Порта нет в Диспетчере устройств | Смените кабель или разъём USB, установите драйверы (идут с Mission Planner) |
-| «No HEARTBEAT» | Подождите загрузки платы и повторите; проверьте порт. Для телеметрии на 57600 добавьте `--baud 57600` |
-| «Received N of M parameters» | Связь теряет данные: подключитесь по USB напрямую, без хаба, и повторите |
-| «already exists» | Другое имя или `--force` |
-| «The vehicle is armed» | Снимите с охраны (disarm) и повторите |
-| «parameter not present» после перезагрузки | Этой функции нет в прошивке B: другая версия или урезанная сборка |
-| После перезагрузки плата получила другой COM-порт | Введите `stop` и запустите тот же `apply` с новым портом: записанное повторно не пишется |
-| Вместо букв знаки вопроса или «кракозябры» | Выполните `chcp 65001` |
+| `'python' is not recognized as an internal or external command` | Reinstall Python with **Add python.exe to PATH** selected and open a new window |
+| `No module named pixparam` | You are not in the project folder: `cd /d C:\pixparam` |
+| `No module named yaml` or "Missing dependency" | The environment is not active: `.venv\Scripts\activate`, then `pip install -r requirements.txt` |
+| PowerShell says that running scripts is disabled | Use the Command Prompt, `cmd` |
+| "Could not open COM5", `Access is denied` | Close Mission Planner and QGroundControl, reconnect the cable |
+| "Could not open COM5", `FileNotFoundError` | The port number is different, look in Device Manager |
+| The port is not in Device Manager | Try another cable or USB socket, install the drivers (they come with Mission Planner) |
+| "No HEARTBEAT" | Wait for the board to boot and try again; check the port. For telemetry at 57600 add `--baud 57600` |
+| "Received N of M parameters" | The link loses data: connect directly by USB, without a hub, and try again |
+| "already exists" | Use another name or `--force` |
+| "The vehicle is armed" | Disarm it and try again |
+| "parameter not present" after a reboot | The firmware on B lacks this feature: a different version or a reduced build |
+| The board got a different COM port after a reboot | Type `stop` and run the same `apply` with the new port: values already written are not written again |
+| Question marks or garbage instead of letters | Run `chcp 65001` |
 
-Если ошибки нет в таблице, сохраните команду и весь её вывод из окна.
+If the error is not in the table, save the command and all of its output.
 
-## 7. Безопасность
+## 7. Safety
 
-- Инструмент не прошивает, не сбрасывает и не перезагружает плату, не отправляет
-  arm и других команд. Он только читает параметры, а в `apply` и записывает их.
-- Но новые параметры могут подействовать сразу, например сдвинуть сервопривод.
-  Поэтому винты сняты, а механика свободна.
-- Не удаляйте `output\backups`, `A.param` и `B.param`, пока не убедитесь, что всё
-  работает.
+- The tool does not flash, reset or reboot the board and does not send arm or other
+  commands. It only reads parameters and, in `apply`, writes them.
+- New parameters may still take effect immediately, for example move a servo. That is why
+  the propellers must be off and the mechanics free to move.
+- Do not delete `output\backups`, `A.param` and `B.param` until you are sure that
+  everything works.
